@@ -28,7 +28,9 @@ moderationRouter.post("/admin/submissions/:submissionId/review", requireAuth, as
       const current = await tx.agentSubmission.findUnique({ where: { id: id.data }, include: { agent: true } });
       if (!current || !["PENDING", "VALIDATING"].includes(current.status)) throw new Error("SUBMISSION_NOT_REVIEWABLE");
       const updated = await tx.agentSubmission.update({ where: { id: current.id }, data: { status: input.data.decision, reviewNotes: input.data.notes ?? null, reviewedAt: new Date() } });
-      await tx.agent.update({ where: { id: current.agentId }, data: { status: input.data.decision === "APPROVED" ? "PUBLISHED" : "DRAFT" } });
+      const approvedCount = await tx.agentSubmission.count({ where: { agentId: current.agentId, status: "APPROVED", id: { not: current.id } } });
+      const nextAgentStatus = input.data.decision === "APPROVED" || approvedCount > 0 ? "PUBLISHED" : "DRAFT";
+      await tx.agent.update({ where: { id: current.agentId }, data: { status: nextAgentStatus } });
       await tx.auditEvent.create({ data: { actorUserId: userId, action: "registry.submission_reviewed", resourceType: "submission", resourceId: current.id, metadata: { decision: input.data.decision } } });
       return updated;
     });

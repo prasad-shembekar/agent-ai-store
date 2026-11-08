@@ -119,7 +119,7 @@ organizationRouter.post("/invitations/accept", requireAuth, async (req, res) => 
     await prisma.$transaction(async tx => {
       const claimed = await tx.organizationInvitation.updateMany({ where: { id: invitation.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, data: { acceptedAt: new Date() } });
       if (claimed.count !== 1) throw new Error("INVITATION_ALREADY_CLAIMED");
-      await tx.membership.upsert({ where: { userId_organizationId: { userId, organizationId: invitation.organizationId } }, create: { userId, organizationId: invitation.organizationId, role: invitation.role }, update: { role: invitation.role } });
+      await tx.membership.upsert({ where: { userId_organizationId: { userId, organizationId: invitation.organizationId } }, create: { userId, organizationId: invitation.organizationId, role: invitation.role }, update: {} });
       await tx.auditEvent.create({ data: { actorUserId: userId, organizationId: invitation.organizationId, action: "organization.invitation_accepted", resourceType: "invitation", resourceId: invitation.id } });
     });
   } catch { return res.status(409).json({ error: { code: "INVITATION_ALREADY_CLAIMED", message: "Invitation could not be accepted." } }); }
