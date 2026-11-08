@@ -5,8 +5,15 @@ export function createLogger() {
   return pino({
     level: env.LOG_LEVEL,
     redact: {
-      paths: ["req.headers.authorization", "req.headers.cookie", "*.password", "*.token", "*.apiKey", "*.secret"],
-      censor: "[REDACTED]"
-    }
+      paths: [
+        "req.headers.authorization",
+        "req.headers.cookie",
+        "*.password",
+        "*.token",
+        "*.apiKey",
+        "*.secret",
+      ],
+      censor: "[REDACTED]",
+    },
   });
 }

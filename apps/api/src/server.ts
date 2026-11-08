@@ -7,7 +7,10 @@ const app = createApp();
 const logger = createLogger();
 const server = createServer(app);
 server.listen(env.API_PORT, env.API_HOST, () => {
-  logger.info({ host: env.API_HOST, port: env.API_PORT }, "Agent AI Store API listening");
+  logger.info(
+    { host: env.API_HOST, port: env.API_PORT },
+    "Agent AI Store API listening",
+  );
 });
 
 function shutdown(signal: string): void {

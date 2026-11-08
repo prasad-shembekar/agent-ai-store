@@ -10,8 +10,14 @@ const validManifest = {
   entrypoint: "src/index.ts",
   runtime: "either",
   capabilities: ["text:generate"],
-  permissions: [{ capability: "text:generate", scope: "execution", reason: "Generate the requested response" }],
-  resourceLimits: { timeoutSeconds: 120, maxMemoryMb: 512, maxToolCalls: 10 }
+  permissions: [
+    {
+      capability: "text:generate",
+      scope: "execution",
+      reason: "Generate the requested response",
+    },
+  ],
+  resourceLimits: { timeoutSeconds: 120, maxMemoryMb: 512, maxToolCalls: 10 },
 };
 
 describe("agent package contracts", () => {
@@ -19,18 +25,36 @@ describe("agent package contracts", () => {
     expect(agentManifestSchema.safeParse(validManifest).success).toBe(true);
   });
   it("rejects unknown fields", () => {
-    expect(agentManifestSchema.safeParse({ ...validManifest, publisherSecret: "invalid" }).success).toBe(false);
+    expect(
+      agentManifestSchema.safeParse({
+        ...validManifest,
+        publisherSecret: "invalid",
+      }).success,
+    ).toBe(false);
   });
   it("rejects excessive execution budgets", () => {
-    expect(agentManifestSchema.safeParse({
-      ...validManifest,
-      resourceLimits: { ...validManifest.resourceLimits, timeoutSeconds: 99999 }
-    }).success).toBe(false);
+    expect(
+      agentManifestSchema.safeParse({
+        ...validManifest,
+        resourceLimits: {
+          ...validManifest.resourceLimits,
+          timeoutSeconds: 99999,
+        },
+      }).success,
+    ).toBe(false);
   });
   it("requires version and installation context", () => {
-    expect(executionRequestSchema.safeParse({
-      agentId: "sample-agent", version: "1.0.0", installationId: "install-1", input: {}
-    }).success).toBe(true);
-    expect(executionRequestSchema.safeParse({ agentId: "sample-agent", input: {} }).success).toBe(false);
+    expect(
+      executionRequestSchema.safeParse({
+        agentId: "sample-agent",
+        version: "1.0.0",
+        installationId: "install-1",
+        input: {},
+      }).success,
+    ).toBe(true);
+    expect(
+      executionRequestSchema.safeParse({ agentId: "sample-agent", input: {} })
+        .success,
+    ).toBe(false);
   });
 });

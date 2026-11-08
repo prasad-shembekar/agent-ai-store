@@ -1,5 +1,10 @@
 import cors from "cors";
-import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import express, {
+  type Express,
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { createLogger } from "./observability/logger.js";
@@ -13,14 +18,31 @@ export function createApp(): Express {
   app.use(cors({ origin: false }));
   app.use(express.json({ limit: "1mb", strict: true }));
   app.use(pinoHttp({ logger }));
-  app.get("/health/live", (_req: Request, res: Response) => res.status(200).json({ status: "ok" }));
-  app.get("/health/ready", (_req: Request, res: Response) => res.status(200).json({ status: "ready" }));
+  app.get("/health/live", (_req: Request, res: Response) =>
+    res.status(200).json({ status: "ok" }),
+  );
+  app.get("/health/ready", (_req: Request, res: Response) =>
+    res.status(200).json({ status: "ready" }),
+  );
   app.use("/api/v1/auth", identityRouter);
   app.use("/api/v1", registryRouter);
-  app.use("/api/v1", (_req: Request, res: Response) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } }));
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    logger.error({ err: error }, "Unhandled request error");
-    res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." } });
-  });
+  app.use("/api/v1", (_req: Request, res: Response) =>
+    res
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "Route not found." } }),
+  );
+  app.use(
+    (error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+      logger.error({ err: error }, "Unhandled request error");
+      res
+        .status(500)
+        .json({
+          error: {
+            code: "INTERNAL_ERROR",
+            message: "An unexpected error occurred.",
+          },
+        });
+    },
+  );
   return app;
 }
