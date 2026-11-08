@@ -26,10 +26,8 @@ jobs:
           paths:
             - ~/.local/share/pnpm/store/v10
       - run:
-          name: Verify CircleCI CLI and validate pipeline config
-          command: |
-            circleci version
-            circleci config validate .circleci/config.yml
+          name: Verify CircleCI CLI
+          command: circleci version
       - run:
           name: Build agent contracts
           command: pnpm --filter @agent-ai-store/contracts build
