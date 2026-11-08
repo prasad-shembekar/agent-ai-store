@@ -19,7 +19,7 @@ async function membership(userId: string, organizationId: string) {
   });
 }
 async function audit(actorUserId: string, organizationId: string, action: string, resourceType: string, resourceId: string, metadata?: Prisma.InputJsonObject) {
-  await prisma.auditEvent.create({ data: { actorUserId, organizationId, action, resourceType, resourceId, metadata } });
+  await prisma.auditEvent.create({ data: { actorUserId, organizationId, action, resourceType, resourceId, ...(metadata ? { metadata } : {}) } });
 }
 
 organizationRouter.get("/organizations", requireAuth, async (_req, res) => {
@@ -71,6 +71,7 @@ organizationRouter.patch("/organizations/:organizationId/members/:userId", requi
   const access = await membership(userId, orgId.data);
   if (!access || !canManageOrganization(access.role)) return res.status(404).json({ error: { code: "ORGANIZATION_NOT_FOUND", message: "Organization not found." } });
   const target = await membership(targetId.data, orgId.data);
+  if (access.role === "ADMIN" && role.data === "ADMIN") return res.status(403).json({ error: { code: "FORBIDDEN", message: "Only owners can promote administrators." } });
   if (!target || target.role === "OWNER" || !canChangeMemberRole(access.role, target.role)) return res.status(409).json({ error: { code: "ROLE_CHANGE_NOT_ALLOWED", message: "This membership cannot be changed by the current actor." } });
   const updated = await prisma.membership.update({ where: { userId_organizationId: { userId: targetId.data, organizationId: orgId.data } }, data: { role: role.data }, select: { userId: true, role: true } });
   await audit(userId, orgId.data, "organization.member_role_changed", "membership", target.id, { role: role.data });
