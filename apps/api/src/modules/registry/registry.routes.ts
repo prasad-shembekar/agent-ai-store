@@ -53,6 +53,7 @@ registryRouter.post(
   requireAuth,
   async (req: Request, res: Response) => {
     const ownerUserId = res.locals.auth?.userId as string | undefined;
+    const agentId = typeof req.params.agentId === "string" ? req.params.agentId : undefined;
     const manifestResult = agentManifestSchema.safeParse(req.body?.manifest);
     const artifact = z
       .object({
@@ -69,6 +70,8 @@ registryRouter.post(
           message: "Authentication required.",
         },
       });
+    if (!agentId)
+      return res.status(400).json({ error: { code: "INVALID_AGENT_ID", message: "Agent ID is required." } });
     if (!manifestResult.success || !artifact.success)
       return res.status(400).json({
         error: {
@@ -77,7 +80,7 @@ registryRouter.post(
         },
       });
     const manifest = manifestResult.data;
-    if (manifest.id !== req.params.agentId)
+    if (manifest.id !== agentId)
       return res.status(400).json({
         error: {
           code: "AGENT_ID_MISMATCH",
@@ -100,7 +103,7 @@ registryRouter.post(
           manifest: manifest as object,
           artifactSha256: artifact.data.sha256,
           artifactUri: artifact.data.uri,
-          signature: artifact.data.signature,
+          signature: artifact.data.signature ?? null,
           runtimeTarget:
             manifest.runtime === "hosted"
               ? "HOSTED"
@@ -123,8 +126,11 @@ registryRouter.post(
 registryRouter.get(
   "/agents/:agentId/versions",
   async (req: Request, res: Response) => {
+    const agentId = typeof req.params.agentId === "string" ? req.params.agentId : undefined;
+    if (!agentId)
+      return res.status(400).json({ error: { code: "INVALID_AGENT_ID", message: "Agent ID is required." } });
     const versions = await prisma.agentVersion.findMany({
-      where: { agent: { slug: req.params.agentId, status: "PUBLISHED" } },
+      where: { agent: { slug: agentId, status: "PUBLISHED" } },
       select: {
         version: true,
         manifestVersion: true,
@@ -142,6 +148,8 @@ registryRouter.post(
   requireAuth,
   async (req: Request, res: Response) => {
     const submittedById = res.locals.auth?.userId as string | undefined;
+    const agentId = typeof req.params.agentId === "string" ? req.params.agentId : undefined;
+    const versionName = typeof req.params.version === "string" ? req.params.version : undefined;
     if (!submittedById)
       return res.status(401).json({
         error: {
@@ -149,8 +157,10 @@ registryRouter.post(
           message: "Authentication required.",
         },
       });
+    if (!agentId || !versionName)
+      return res.status(400).json({ error: { code: "INVALID_ROUTE_PARAMETER", message: "Agent ID and version are required." } });
     const agent = await prisma.agent.findFirst({
-      where: { slug: req.params.agentId, ownerUserId: submittedById },
+      where: { slug: agentId, ownerUserId: submittedById },
     });
     if (!agent)
       return res.status(404).json({
@@ -158,7 +168,7 @@ registryRouter.post(
       });
     const version = await prisma.agentVersion.findUnique({
       where: {
-        agentId_version: { agentId: agent.id, version: req.params.version },
+        agentId_version: { agentId: agent.id, version: versionName },
       },
     });
     if (!version)
