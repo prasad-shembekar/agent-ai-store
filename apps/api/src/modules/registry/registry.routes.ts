@@ -1,11 +1,12 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
+import { requireAuth } from "../identity/auth.middleware.js";
 import { agentManifestSchema } from "./manifest.js";
 export const registryRouter = Router();
 const createAgentSchema = z.object({ slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).min(3).max(63) }).strict();
-registryRouter.post("/agents", async (req: Request, res: Response) => {
-  const ownerUserId = req.header("x-internal-user-id");
+registryRouter.post("/agents", requireAuth, async (req: Request, res: Response) => {
+  const ownerUserId = res.locals.auth?.userId as string | undefined;
   const parsed = createAgentSchema.safeParse(req.body);
   if (!ownerUserId) return res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
   if (!parsed.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid agent details." } });
@@ -16,8 +17,8 @@ registryRouter.post("/agents", async (req: Request, res: Response) => {
     return res.status(409).json({ error: { code: "AGENT_UNAVAILABLE", message: "Agent could not be created." } });
   }
 });
-registryRouter.post("/agents/:agentId/versions", async (req: Request, res: Response) => {
-  const ownerUserId = req.header("x-internal-user-id");
+registryRouter.post("/agents/:agentId/versions", requireAuth, async (req: Request, res: Response) => {
+  const ownerUserId = res.locals.auth?.userId as string | undefined;
   const manifestResult = agentManifestSchema.safeParse(req.body?.manifest);
   const artifact = z.object({
     sha256: z.string().regex(/^[a-f0-9]{64}$/), uri: z.string().url().max(2048),
@@ -49,8 +50,8 @@ registryRouter.get("/agents/:agentId/versions", async (req: Request, res: Respon
   });
   return res.status(200).json({ data: { versions } });
 });
-registryRouter.post("/agents/:agentId/versions/:version/submissions", async (req: Request, res: Response) => {
-  const submittedById = req.header("x-internal-user-id");
+registryRouter.post("/agents/:agentId/versions/:version/submissions", requireAuth, async (req: Request, res: Response) => {
+  const submittedById = res.locals.auth?.userId as string | undefined;
   if (!submittedById) return res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
   const agent = await prisma.agent.findFirst({ where: { slug: req.params.agentId, ownerUserId: submittedById } });
   if (!agent) return res.status(404).json({ error: { code: "AGENT_NOT_FOUND", message: "Agent not found." } });

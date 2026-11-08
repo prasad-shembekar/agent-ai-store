@@ -17,5 +17,5 @@
 - GET /api/v1/agents/:agentId/versions
 - POST /api/v1/agents/:agentId/versions/:version/submissions
 
-## Not production complete
-Manifest validation is not malware scanning. A digest is not proof of publisher identity. Signature verification, artifact ingestion/scanning, dependency lockfile analysis, moderation decision endpoints, release promotion, revocation and runtime enforcement remain required before production publishing or execution.
+## Remaining acceptance work
+Artifact upload/storage, server-side digest verification, signature verification and key rotation, dependency scanning, moderation decisions, immutable-release database enforcement, revocation, audit trails and integration tests remain outstanding. Do not treat M2 as production complete until these controls are implemented.

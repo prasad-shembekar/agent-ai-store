@@ -12,8 +12,12 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "format:check": "prettier --check ."
   },
-  "devDependencies": { "prettier": "^3.5.0", "typescript": "^5.8.0" }
+  "devDependencies": {
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.26.0"
+  }
 }

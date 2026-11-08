@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
+import { requireAuth } from "./auth.middleware.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { createAccessToken, createRefreshToken, hashRefreshToken } from "./tokens.js";
 import { createOrganizationSchema, loginSchema, registerSchema } from "./identity.schemas.js";
@@ -64,9 +65,9 @@ identityRouter.post("/logout", async (req: Request, res: Response) => {
   });
   return res.status(204).end();
 });
-identityRouter.post("/organizations", async (req: Request, res: Response) => {
-  const userId = req.header("x-internal-user-id");
-  const input = parse(createOrganizationSchema, req.body);
+identityRouter.post("/organizations", requireAuth, async (_req: Request, res: Response) => {
+  const userId = res.locals.auth?.userId as string | undefined;
+  const input = parse(createOrganizationSchema, _req.body);
   if (!userId) return res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
   if (!input) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid organization details." } });
   try {

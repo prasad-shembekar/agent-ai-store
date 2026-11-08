@@ -1,14 +1,14 @@
 # M1 — Identity & Organization Platform
 
 ## Implemented baseline
-- User account schema with normalized unique email and password hash storage.
-- Argon2id password hashing and verification.
+- User schema, normalized unique email and Argon2id password hashing.
 - Registration and login endpoints with generic credential errors.
 - Short-lived signed access tokens and opaque refresh tokens.
-- Refresh-token hashing at rest, rotation, expiry and logout revocation.
+- Refresh-token hashes at rest, rotation, expiry and logout revocation.
+- Verified JWT middleware checks signature, issuer, audience, expiry and live session.
 - Organization and membership schema with OWNER, ADMIN, MEMBER and VIEWER roles.
-- Organization creation with owner membership in one database transaction.
-- Auth identity schema for external identity provider expansion.
+- Organization creation with owner membership in one nested database write.
+- Auth identity schema for provider mapping.
 
 ## API
 - POST /api/v1/auth/register
@@ -17,5 +17,5 @@
 - POST /api/v1/auth/logout
 - POST /api/v1/auth/organizations
 
-## Not production complete
-The current route code has a temporary x-internal-user-id identity bridge for organization and registry writes. It is unsafe for public deployment. Verified JWT middleware, role-based authorization, OAuth callbacks, MFA, email verification, invitations, recovery flows, abuse controls and integration tests remain required acceptance items.
+## Remaining acceptance work
+OAuth callbacks, MFA/TOTP, email verification, invitations, recovery flows, role-management endpoints, rate limits, cookie/CSRF hardening, and PostgreSQL integration/security tests are not included yet. Do not treat M1 as production complete until these are implemented and tested.
