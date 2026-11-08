@@ -1,0 +1,108 @@
+version: 2.1
+
+jobs:
+  contracts:
+    docker:
+      - image: cimg/node:22.23
+    working_directory: ~/project
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - pnpm-v1-{{ checksum "pnpm-lock.yaml" }}
+            - pnpm-v1-
+      - run:
+          name: Activate pinned pnpm
+          command: |
+            corepack enable
+            corepack prepare pnpm@10.0.0 --activate
+            node --version
+            pnpm --version
+      - run:
+          name: Install workspace dependencies
+          command: pnpm install --frozen-lockfile
+      - save_cache:
+          key: pnpm-v1-{{ checksum "pnpm-lock.yaml" }}
+          paths:
+            - ~/.local/share/pnpm/store/v10
+      - run:
+          name: Verify CircleCI CLI and validate pipeline config
+          command: |
+            circleci version
+            circleci config validate .circleci/config.yml
+      - run:
+          name: Build agent contracts
+          command: pnpm --filter @agent-ai-store/contracts build
+      - run:
+          name: Validate agent contracts test suite
+          command: circleci testsuite doctor "agent contracts tests"
+      - run:
+          name: Run agent contracts tests with Smarter Testing
+          command: circleci testsuite run "agent contracts tests"
+      - store_test_results:
+          path: test-results/contracts
+      - run:
+          name: Lint agent contracts
+          command: pnpm --filter @agent-ai-store/contracts lint
+
+  api:
+    docker:
+      - image: cimg/node:22.23
+    working_directory: ~/project
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/agent_ai_store?schema=public
+      ACCESS_TOKEN_SECRET: circleci-only-test-secret-not-for-production-000000
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - pnpm-v1-{{ checksum "pnpm-lock.yaml" }}
+            - pnpm-v1-
+      - run:
+          name: Activate pinned pnpm
+          command: |
+            corepack enable
+            corepack prepare pnpm@10.0.0 --activate
+            node --version
+            pnpm --version
+      - run:
+          name: Install workspace dependencies
+          command: pnpm install --frozen-lockfile
+      - save_cache:
+          key: pnpm-v1-{{ checksum "pnpm-lock.yaml" }}
+          paths:
+            - ~/.local/share/pnpm/store/v10
+      - run:
+          name: Verify CircleCI CLI and validate pipeline config
+          command: |
+            circleci version
+            circleci config validate .circleci/config.yml
+      - run:
+          name: Check repository formatting
+          command: pnpm format:check
+      - run:
+          name: Generate Prisma Client
+          command: pnpm --filter @agent-ai-store/api db:generate
+      - run:
+          name: Build workspace contracts dependency
+          command: pnpm --filter @agent-ai-store/contracts build
+      - run:
+          name: Build API
+          command: pnpm --filter @agent-ai-store/api build
+      - run:
+          name: Validate API test suite
+          command: circleci testsuite doctor "api tests"
+      - run:
+          name: Run API tests with Smarter Testing
+          command: circleci testsuite run "api tests"
+      - store_test_results:
+          path: test-results/api
+      - run:
+          name: Lint API
+          command: pnpm --filter @agent-ai-store/api lint
+
+workflows:
+  build-and-test:
+    jobs:
+      - contracts
+      - api
