@@ -11,14 +11,15 @@ export async function requireAuth(
 ): Promise<void> {
   const authorization = req.header("authorization");
   const match = authorization?.match(/^Bearer ([A-Za-z0-9._-]+)$/);
-  if (!match || secret.byteLength < 32) {
+  const token = match?.[1];
+  if (!token || secret.byteLength < 32) {
     res.status(401).json({
       error: { code: "UNAUTHENTICATED", message: "Authentication required." },
     });
     return;
   }
   try {
-    const { payload } = await jwtVerify(match[1], secret, {
+    const { payload } = await jwtVerify(token, secret, {
       issuer: "agent-ai-store",
       audience: "agent-ai-store-api",
       algorithms: ["HS256"],
