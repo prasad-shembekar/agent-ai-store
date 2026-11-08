@@ -54,9 +54,7 @@ registryRouter.post(
   async (req: Request, res: Response) => {
     const ownerUserId = res.locals.auth?.userId as string | undefined;
     const agentId =
-      typeof req.params.agentId === "string"
-        ? req.params.agentId
-        : undefined;
+      typeof req.params.agentId === "string" ? req.params.agentId : undefined;
     const manifestResult = agentManifestSchema.safeParse(req.body?.manifest);
     const artifact = z
       .object({
@@ -135,9 +133,7 @@ registryRouter.get(
   "/agents/:agentId/versions",
   async (req: Request, res: Response) => {
     const agentId =
-      typeof req.params.agentId === "string"
-        ? req.params.agentId
-        : undefined;
+      typeof req.params.agentId === "string" ? req.params.agentId : undefined;
     if (!agentId)
       return res.status(400).json({
         error: {
@@ -165,9 +161,7 @@ registryRouter.post(
   async (req: Request, res: Response) => {
     const submittedById = res.locals.auth?.userId as string | undefined;
     const agentId =
-      typeof req.params.agentId === "string"
-        ? req.params.agentId
-        : undefined;
+      typeof req.params.agentId === "string" ? req.params.agentId : undefined;
     const versionName =
       typeof req.params.version === "string" ? req.params.version : undefined;
     if (!submittedById)
