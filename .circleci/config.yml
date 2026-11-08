@@ -42,9 +42,6 @@ jobs:
       - run:
           name: Lint agent contracts
           command: pnpm --filter @agent-ai-store/contracts lint
-    filters:
-      branches:
-        only: main
 
   api:
     docker:
@@ -101,12 +98,15 @@ jobs:
       - run:
           name: Lint API
           command: pnpm --filter @agent-ai-store/api lint
-    filters:
-      branches:
-        only: main
 
 workflows:
   build-and-test:
     jobs:
-      - contracts
-      - api
+      - contracts:
+          filters:
+            branches:
+              only: main
+      - api:
+          filters:
+            branches:
+              only: main
