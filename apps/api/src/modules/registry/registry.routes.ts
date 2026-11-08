@@ -20,37 +20,31 @@ registryRouter.post(
     const ownerUserId = res.locals.auth?.userId as string | undefined;
     const parsed = createAgentSchema.safeParse(req.body);
     if (!ownerUserId)
-      return res
-        .status(401)
-        .json({
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Authentication required.",
-          },
-        });
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
+      });
     if (!parsed.success)
-      return res
-        .status(400)
-        .json({
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid agent details.",
-          },
-        });
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid agent details.",
+        },
+      });
     try {
       const agent = await prisma.agent.create({
         data: { slug: parsed.data.slug, ownerUserId },
       });
       return res.status(201).json({ data: { agent } });
     } catch {
-      return res
-        .status(409)
-        .json({
-          error: {
-            code: "AGENT_UNAVAILABLE",
-            message: "Agent could not be created.",
-          },
-        });
+      return res.status(409).json({
+        error: {
+          code: "AGENT_UNAVAILABLE",
+          message: "Agent could not be created.",
+        },
+      });
     }
   },
 );
@@ -69,42 +63,34 @@ registryRouter.post(
       .strict()
       .safeParse(req.body?.artifact);
     if (!ownerUserId)
-      return res
-        .status(401)
-        .json({
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Authentication required.",
-          },
-        });
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
+      });
     if (!manifestResult.success || !artifact.success)
-      return res
-        .status(400)
-        .json({
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Manifest or artifact metadata is invalid.",
-          },
-        });
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Manifest or artifact metadata is invalid.",
+        },
+      });
     const manifest = manifestResult.data;
     if (manifest.id !== req.params.agentId)
-      return res
-        .status(400)
-        .json({
-          error: {
-            code: "AGENT_ID_MISMATCH",
-            message: "Manifest ID must match the requested agent.",
-          },
-        });
+      return res.status(400).json({
+        error: {
+          code: "AGENT_ID_MISMATCH",
+          message: "Manifest ID must match the requested agent.",
+        },
+      });
     const agent = await prisma.agent.findFirst({
       where: { slug: manifest.id, ownerUserId },
     });
     if (!agent)
-      return res
-        .status(404)
-        .json({
-          error: { code: "AGENT_NOT_FOUND", message: "Agent not found." },
-        });
+      return res.status(404).json({
+        error: { code: "AGENT_NOT_FOUND", message: "Agent not found." },
+      });
     try {
       const version = await prisma.agentVersion.create({
         data: {
@@ -125,15 +111,12 @@ registryRouter.post(
       });
       return res.status(201).json({ data: { version } });
     } catch {
-      return res
-        .status(409)
-        .json({
-          error: {
-            code: "VERSION_CONFLICT",
-            message:
-              "This agent version already exists or could not be stored.",
-          },
-        });
+      return res.status(409).json({
+        error: {
+          code: "VERSION_CONFLICT",
+          message: "This agent version already exists or could not be stored.",
+        },
+      });
     }
   },
 );
@@ -160,37 +143,31 @@ registryRouter.post(
   async (req: Request, res: Response) => {
     const submittedById = res.locals.auth?.userId as string | undefined;
     if (!submittedById)
-      return res
-        .status(401)
-        .json({
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Authentication required.",
-          },
-        });
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
+      });
     const agent = await prisma.agent.findFirst({
       where: { slug: req.params.agentId, ownerUserId: submittedById },
     });
     if (!agent)
-      return res
-        .status(404)
-        .json({
-          error: { code: "AGENT_NOT_FOUND", message: "Agent not found." },
-        });
+      return res.status(404).json({
+        error: { code: "AGENT_NOT_FOUND", message: "Agent not found." },
+      });
     const version = await prisma.agentVersion.findUnique({
       where: {
         agentId_version: { agentId: agent.id, version: req.params.version },
       },
     });
     if (!version)
-      return res
-        .status(404)
-        .json({
-          error: {
-            code: "VERSION_NOT_FOUND",
-            message: "Agent version not found.",
-          },
-        });
+      return res.status(404).json({
+        error: {
+          code: "VERSION_NOT_FOUND",
+          message: "Agent version not found.",
+        },
+      });
     try {
       const submission = await prisma.agentSubmission.create({
         data: {
@@ -206,14 +183,12 @@ registryRouter.post(
       });
       return res.status(201).json({ data: { submission } });
     } catch {
-      return res
-        .status(409)
-        .json({
-          error: {
-            code: "SUBMISSION_EXISTS",
-            message: "This version has already been submitted.",
-          },
-        });
+      return res.status(409).json({
+        error: {
+          code: "SUBMISSION_EXISTS",
+          message: "This version has already been submitted.",
+        },
+      });
     }
   },
 );

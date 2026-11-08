@@ -21,27 +21,23 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T | null {
 identityRouter.post("/register", async (req: Request, res: Response) => {
   const input = parse(registerSchema, req.body);
   if (!input)
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid registration details.",
-        },
-      });
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid registration details.",
+      },
+    });
   const existing = await prisma.user.findUnique({
     where: { email: input.email },
     select: { id: true },
   });
   if (existing)
-    return res
-      .status(409)
-      .json({
-        error: {
-          code: "ACCOUNT_UNAVAILABLE",
-          message: "Unable to create account with those details.",
-        },
-      });
+    return res.status(409).json({
+      error: {
+        code: "ACCOUNT_UNAVAILABLE",
+        message: "Unable to create account with those details.",
+      },
+    });
   const user = await prisma.user.create({
     data: {
       email: input.email,
@@ -55,24 +51,20 @@ identityRouter.post("/register", async (req: Request, res: Response) => {
 identityRouter.post("/login", async (req: Request, res: Response) => {
   const input = parse(loginSchema, req.body);
   if (!input)
-    return res
-      .status(400)
-      .json({
-        error: { code: "VALIDATION_ERROR", message: "Invalid login details." },
-      });
+    return res.status(400).json({
+      error: { code: "VALIDATION_ERROR", message: "Invalid login details." },
+    });
   const user = await prisma.user.findUnique({ where: { email: input.email } });
   const valid = user?.passwordHash
     ? await verifyPassword(user.passwordHash, input.password)
     : false;
   if (!user || !valid || user.disabledAt)
-    return res
-      .status(401)
-      .json({
-        error: {
-          code: "INVALID_CREDENTIALS",
-          message: "Email or password is incorrect.",
-        },
-      });
+    return res.status(401).json({
+      error: {
+        code: "INVALID_CREDENTIALS",
+        message: "Email or password is incorrect.",
+      },
+    });
   const refreshToken = createRefreshToken();
   const session = await prisma.session.create({
     data: {
@@ -95,14 +87,12 @@ identityRouter.post("/login", async (req: Request, res: Response) => {
 identityRouter.post("/refresh", async (req: Request, res: Response) => {
   const parsed = z.string().min(40).max(200).safeParse(req.body?.refreshToken);
   if (!parsed.success)
-    return res
-      .status(400)
-      .json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Refresh token is required.",
-        },
-      });
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Refresh token is required.",
+      },
+    });
   const oldHash = hashRefreshToken(parsed.data);
   const session = await prisma.session.findUnique({
     where: { refreshTokenHash: oldHash },
@@ -114,14 +104,12 @@ identityRouter.post("/refresh", async (req: Request, res: Response) => {
     session.expiresAt <= new Date() ||
     session.user.disabledAt
   ) {
-    return res
-      .status(401)
-      .json({
-        error: {
-          code: "INVALID_SESSION",
-          message: "Session is no longer valid.",
-        },
-      });
+    return res.status(401).json({
+      error: {
+        code: "INVALID_SESSION",
+        message: "Session is no longer valid.",
+      },
+    });
   }
   const nextToken = createRefreshToken();
   const rotated = await prisma.session.updateMany({
@@ -132,14 +120,12 @@ identityRouter.post("/refresh", async (req: Request, res: Response) => {
     },
   });
   if (rotated.count !== 1)
-    return res
-      .status(401)
-      .json({
-        error: {
-          code: "INVALID_SESSION",
-          message: "Session is no longer valid.",
-        },
-      });
+    return res.status(401).json({
+      error: {
+        code: "INVALID_SESSION",
+        message: "Session is no longer valid.",
+      },
+    });
   return res.status(200).json({
     data: {
       accessToken: await createAccessToken(session.userId, session.id),
@@ -168,37 +154,31 @@ identityRouter.post(
     const userId = res.locals.auth?.userId as string | undefined;
     const input = parse(createOrganizationSchema, _req.body);
     if (!userId)
-      return res
-        .status(401)
-        .json({
-          error: {
-            code: "UNAUTHENTICATED",
-            message: "Authentication required.",
-          },
-        });
+      return res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Authentication required.",
+        },
+      });
     if (!input)
-      return res
-        .status(400)
-        .json({
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid organization details.",
-          },
-        });
+      return res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid organization details.",
+        },
+      });
     try {
       const organization = await prisma.organization.create({
         data: { ...input, memberships: { create: { userId, role: "OWNER" } } },
       });
       return res.status(201).json({ data: { organization } });
     } catch {
-      return res
-        .status(409)
-        .json({
-          error: {
-            code: "ORGANIZATION_UNAVAILABLE",
-            message: "Organization could not be created.",
-          },
-        });
+      return res.status(409).json({
+        error: {
+          code: "ORGANIZATION_UNAVAILABLE",
+          message: "Organization could not be created.",
+        },
+      });
     }
   },
 );

@@ -12,11 +12,9 @@ export async function requireAuth(
   const authorization = req.header("authorization");
   const match = authorization?.match(/^Bearer ([A-Za-z0-9._-]+)$/);
   if (!match || secret.byteLength < 32) {
-    res
-      .status(401)
-      .json({
-        error: { code: "UNAUTHENTICATED", message: "Authentication required." },
-      });
+    res.status(401).json({
+      error: { code: "UNAUTHENTICATED", message: "Authentication required." },
+    });
     return;
   }
   try {
@@ -26,14 +24,12 @@ export async function requireAuth(
       algorithms: ["HS256"],
     });
     if (typeof payload.sub !== "string" || typeof payload.sid !== "string") {
-      res
-        .status(401)
-        .json({
-          error: {
-            code: "INVALID_SESSION",
-            message: "Session is no longer valid.",
-          },
-        });
+      res.status(401).json({
+        error: {
+          code: "INVALID_SESSION",
+          message: "Session is no longer valid.",
+        },
+      });
       return;
     }
     const session = await prisma.session.findFirst({
@@ -47,26 +43,22 @@ export async function requireAuth(
       select: { id: true, userId: true },
     });
     if (!session) {
-      res
-        .status(401)
-        .json({
-          error: {
-            code: "INVALID_SESSION",
-            message: "Session is no longer valid.",
-          },
-        });
+      res.status(401).json({
+        error: {
+          code: "INVALID_SESSION",
+          message: "Session is no longer valid.",
+        },
+      });
       return;
     }
     res.locals.auth = { userId: session.userId, sessionId: session.id };
     next();
   } catch {
-    res
-      .status(401)
-      .json({
-        error: {
-          code: "INVALID_TOKEN",
-          message: "Access token is invalid or expired.",
-        },
-      });
+    res.status(401).json({
+      error: {
+        code: "INVALID_TOKEN",
+        message: "Access token is invalid or expired.",
+      },
+    });
   }
 }

@@ -34,14 +34,12 @@ export function createApp(): Express {
   app.use(
     (error: unknown, _req: Request, res: Response, _next: NextFunction) => {
       logger.error({ err: error }, "Unhandled request error");
-      res
-        .status(500)
-        .json({
-          error: {
-            code: "INTERNAL_ERROR",
-            message: "An unexpected error occurred.",
-          },
-        });
+      res.status(500).json({
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "An unexpected error occurred.",
+        },
+      });
     },
   );
   return app;
