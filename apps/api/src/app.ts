@@ -1,15 +1,22 @@
+import { createRequire } from "node:module";
 import cors from "cors";
 import express, {
   type Express,
   type NextFunction,
   type Request,
+  type RequestHandler,
   type Response,
 } from "express";
 import helmet from "helmet";
-import pinoHttp from "pino-http";
 import { createLogger } from "./observability/logger.js";
 import { identityRouter } from "./modules/identity/identity.routes.js";
 import { registryRouter } from "./modules/registry/registry.routes.js";
+
+const require = createRequire(import.meta.url);
+const pinoHttp = require("pino-http") as (options: {
+  logger: ReturnType<typeof createLogger>;
+}) => RequestHandler;
+
 export function createApp(): Express {
   const app = express();
   const logger = createLogger();
