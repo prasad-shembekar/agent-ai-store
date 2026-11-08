@@ -1,0 +1,19 @@
+{
+  "name": "agent-ai-store",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI agent marketplace and execution platform",
+  "engines": { "node": ">=22.0.0", "pnpm": ">=9.0.0" },
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @agent-ai-store/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": { "prettier": "^3.5.0", "typescript": "^5.8.0" }
+}
